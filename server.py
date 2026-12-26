@@ -37,6 +37,7 @@ def jsonrpc_result(request_id, result):
     }
 
 def jsonrpc_error(request_id, code, message):
+    # https://modelcontextprotocol.io/specification/2025-11-25/server/tools?trk=public_post_comment-text&utm_source=chatgpt.com#error-handling
     return {
         "jsonrpc": "2.0",
         "id": request_id,
@@ -46,7 +47,7 @@ def jsonrpc_error(request_id, code, message):
         }
     }
 
-def handle_tool_call(params):
+def get_tool_obj(params):
     tool_name = params.get("name")
     arguments = params.get("arguments", {})
 
@@ -59,18 +60,30 @@ def handle_tool_call(params):
     if tool is None:
         raise ValueError(f"Unknown tool: {tool_name}")
 
-    # Execute the corresponding Python handler
-    handler = tool["handler"]
-
-    return handler(**arguments)
+    return tool
 
 # --------------------------------------------------
 # MCP request handler
 # --------------------------------------------------
 
 def handle_request(request):
+    '''
+    eg structure: 
+    {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+            "name": "get_weather",
+            "arguments": {
+            "location": "New York"
+            }
+        }
+    }
+    '''
     # Validate JSON-RPC envelope
     if request.get("jsonrpc") != "2.0":
+        #? JSON RPC error so use jsonrpc_result
         return jsonrpc_error(
             request.get("id"),
             -32600,
@@ -118,79 +131,65 @@ def handle_request(request):
     # ----------------------------------------------
 
     if method == "tools/call":
-        tool_name = params.get("name")
+        requested_tool_name = params.get("name")
         arguments = params.get("arguments", {})
-        if tool_name not in [tool['name'] for tool in TOOLS]:
-            return jsonrpc_error(
-                request_id, -32602, "Unknown tool"
-            )
 
-        if tool_name == "add_numbers":
+        tool_obj = get_tool_obj(params=params)
+        '''
+            eg structure: 
+            [
+                {
+                    "name": "add_numbers",
+                    "description": "Adds two numbers together.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "a": {
+                                "type": "number",
+                                "description": "First number."
+                            },
+                            "b": {
+                                "type": "number",
+                                "description": "Second number."
+                            }
+                        },
+                        "required": ["a", "b"],
+                        "additionalProperties": False
+                    },
+                    "handler": add_numbers
+                }
+            ]
+        '''
+
+        if requested_tool_name == "add_numbers":
             try:
                 a = arguments["a"]
                 b = arguments["b"]
 
-                if (
-                    isinstance(a, bool) or
-                    isinstance(b, bool) or
-                    not isinstance(a, (int, float)) or
-                    not isinstance(b, (int, float))
-                ):
-                    raise ValueError("Arguments must be numbers")
-
-                result = add_numbers(a, b)
-
+                result = tool_obj["handler"](**arguments)
+            except KeyError as e:
                 return jsonrpc_result(request_id, {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": str(result)
-                        }
-                    ],
-                    "isError": False
-                })
-
-            except (KeyError, ValueError) as e:
-
-                return jsonrpc_result(request_id, {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": str(e)
-                        }
-                    ],
+                    "content": [{"type": "text", "text": str(e)}],
                     "isError": True
                 })
-
-        try:
-            result = TOOLS[tool_name]["handler"](**arguments)
-
-            return jsonrpc_result(request_id, {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": str(result)
-                    }
-                ],
-                "isError": False
-            })
-        except Exception as e:
-            return jsonrpc_result(request_id, {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": str(e)
-                    }
-                ],
-                "isError": True
-            })
-        
-    return jsonrpc_error(
-        request_id,
-        -32602,
-        "Unknown tool"
-    )
-
+            except TypeError as e:
+                return jsonrpc_result(request_id, {
+                    "content": [{"type": "text", "text": str(e)}],
+                    "isError": True
+                })
+            else:
+                return jsonrpc_result(request_id, {
+                    "content": [{"type": "text", "text": str(result)}],
+                    "isError": False
+                })
+        #TODO: Add more tools, if no tool IDd, return unknown requested tool
+        else:
+            #? Tool error so use jsonrpc_result
+            return jsonrpc_error(
+                request_id,
+                -32602,
+                "Unknown tool"
+            )
     # ----------------------------------------------
     # Unknown method
     # ----------------------------------------------

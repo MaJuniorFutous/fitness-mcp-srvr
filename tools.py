@@ -1,4 +1,10 @@
-def add_numbers(a: float, b: float) -> float:
+def add_numbers(a: int | float, b: int | float) -> float | int:
+    if (
+        isinstance(a, bool) or
+        isinstance(b, bool) or
+        not isinstance(a, (int, float)) or
+        not isinstance(b, (int, float))
+    ): raise TypeError("Arguments must be integers or floats")
     return a + b
 
 def get_system_name():
