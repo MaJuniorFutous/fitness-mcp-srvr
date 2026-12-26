@@ -99,17 +99,64 @@ def handle_request(request):
     # ----------------------------------------------
 
     if method == "initialize":
+        '''
+            {
+                _meta?: { [key: string]: unknown };
+                protocolVersion: string;
+                capabilities: ServerCapabilities;
+                serverInfo: Implementation;
+                instructions?: string;
+                [key: string]: unknown;
+            }
+        '''
         return jsonrpc_result(request_id, {
             "protocolVersion": "2025-06-18",
             "capabilities": {
-                "tools": {
-                    "listChanged": False
-                }
+                "experimental": {"my-feature": {}},
+                "logging": {},
+                "completions": {},
+                "prompts": {"listChanged": False}, #TODO: Need to impliment sending notofication to clients
+                "resources": {"subscribe": False, "listChanged": False},
+                "tools": {"listChanged": False}, #TODO: Need to impliment sending notofication to clients
+                "tasks": {
+                    "list": {},
+                    "cancel": {},
+                    "requests": {"tools": {"call": {}}},
+                },
             },
             "serverInfo": {
                 "name": CONFIG["name"],
-                "version": CONFIG["version"]
-            }
+                "title": "Fitness MCP server.",
+                "version": CONFIG["version"],
+                "description": "An MCP server exposing tools related to diet and training.",
+                # "icons": [
+                #     {
+                #         "src": "https://example.com/server-icon.svg",
+                #         "mimeType": "image/svg+xml",
+                #         "sizes": ["any"]
+                #     }
+                # ],
+                # "websiteUrl": "https://example.com/server"
+            },
+            "instructions": """
+                This MCP server provides access to the user's personal health, fitness, and nutrition data.
+
+                It serves as the central interface for managing and retrieving information related to:
+                - Body weight and weight trends
+                - Workout routines, exercises, and strength training progress
+                - Dietary intake, nutrition, and macronutrients
+                - Fitness goals and historical measurements
+
+                When interacting with the server:
+                - Use the appropriate tools to record or retrieve information.
+                - Preserve historical records rather than overwriting existing measurements.
+                - Interpret dates and measurements accurately.
+                - Do not assume missing information or fabricate data.
+                - Confirm ambiguous inputs before recording them.
+
+                The server is designed to support a personal fitness application and
+                provide structured access to the user's fitness history.
+            """
         })
 
     # ----------------------------------------------
@@ -228,7 +275,7 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
 
         # Notifications do not receive JSON-RPC responses
         if response is None:
-            self.send_response(202)
+            self.send_response(202)  # (Accepted)
             self.end_headers()
             return
 
@@ -250,19 +297,43 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
 # --------------------------------------------------
 
 if __name__ == "__main__":
-    server = HTTPServer(
-        (HOST, PORT),
-        MCPRequestHandler
-    )
+    # local tester
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {
+                    "name": "testing-mcp-client",
+                    "version": "1.0.0"
+                }
+            }
+        }
+    ))
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+        }
+    ))
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+        }
+    ))
+    # server = HTTPServer(
+    #     (HOST, PORT),
+    #     MCPRequestHandler
+    # )
 
-    print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
+    # print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
 
-    try:
-        server.serve_forever()
-        # local tester
-        handle_request({
-            
-        })
-    except KeyboardInterrupt:
-        print("Shutting down server")
-        server.server_close()
+    # try:
+    #     server.serve_forever()
+    # except KeyboardInterrupt:
+    #     print("Shutting down server")
+    #     server.server_close()
