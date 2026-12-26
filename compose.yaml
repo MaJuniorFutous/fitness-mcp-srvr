@@ -1,0 +1,7 @@
+services:
+  mcp-server:
+    build: .
+    container_name: raw-mcp-server
+    ports:
+      - "8123:8000"
+    restart: unless-stopped
