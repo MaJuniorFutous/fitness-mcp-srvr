@@ -113,16 +113,16 @@ def handle_request(request):
             "protocolVersion": "2025-06-18",
             "capabilities": {
                 "experimental": {"my-feature": {}},
-                "logging": {},
-                "completions": {},
-                "prompts": {"listChanged": False}, #TODO: Need to impliment sending notofication to clients
-                "resources": {"subscribe": False, "listChanged": False},
+                # "logging": {},
+                # "completions": {},
+                # "prompts": {"listChanged": False}, #TODO: Need to impliment sending notofication to clients
+                # "resources": {"subscribe": False, "listChanged": False},
                 "tools": {"listChanged": False}, #TODO: Need to impliment sending notofication to clients
-                "tasks": {
-                    "list": {},
-                    "cancel": {},
-                    "requests": {"tools": {"call": {}}},
-                },
+                # "tasks": {
+                #     "list": {},
+                #     "cancel": {},
+                #     "requests": {"tools": {"call": {}}},
+                # },
             },
             "serverInfo": {
                 "name": CONFIG["name"],
@@ -172,7 +172,7 @@ def handle_request(request):
 
     if method == "tools/list":
         return jsonrpc_result(
-            request_id, 
+            request_id,
             [{k: (v.__name__ if k == "handler" else v) for k, v in tool.items()}
             for tool in TOOLS]
         )
@@ -241,11 +241,13 @@ def handle_request(request):
                 -32602,
                 "Unknown tool"
             )
+
+    if method == "ping":
+        return jsonrpc_result(request_id, {})
     # ----------------------------------------------
     # Unknown method
     # ----------------------------------------------
 
-    #TODO: Impliment ping
 
     return jsonrpc_error(
         request_id,
@@ -261,19 +263,20 @@ def handle_request(request):
 class MCPRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
-
         if urlparse(self.path).path != ENDPOINT:
             self.send_error(404)
             return
 
         content_length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_length)
+        self.log_message(f"body: {body}")
 
         try:
             request = json.loads(body)
         except json.JSONDecodeError:
             self.send_error(400, "Invalid JSON")
             return
+        else: self.log_message(f"request: {request}")
 
         response = handle_request(request)
         self.log_message(f"Response: {response}")
@@ -303,57 +306,61 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     # local tester
-    # print(handle_request(
-    #     {
-    #         "jsonrpc": "2.0",
-    #         "id": 1,
-    #         "method": "initialize",
-    #         "params": {
-    #             "protocolVersion": "2025-11-25",
-    #             "capabilities": {},
-    #             "clientInfo": {
-    #                 "name": "testing-mcp-client",
-    #                 "version": "1.0.0"
-    #             }
-    #         }
-    #     }
-    # ))
-    # print(handle_request(
-    #     {
-    #         "jsonrpc": "2.0",
-    #         "method": "notifications/initialized"
-    #     }
-    # ))
-    # print(handle_request(
-    #     {
-    #         "jsonrpc": "2.0",
-    #         "id": 2,
-    #         "method": "tools/list"
-    #     }
-    # ))
-    # print(handle_request(
-    #     {
-    #         "jsonrpc": "2.0",
-    #         "id": 3,
-    #         "method": "tools/call",
-    #         "params": {
-    #             "name": "add_numbers",
-    #             "arguments": {
-    #                 "a": 10,
-    #                 "b": 20
-    #             }
-    #         }
-    #     }
-    # ))
-    server = HTTPServer(
-        (HOST, PORT),
-        MCPRequestHandler
-    )
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {
+                    "name": "testing-mcp-client",
+                    "version": "1.0.0"
+                }
+            }
+        }
+    ))
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+        }
+    ))
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list"
+        }
+    ))
+    input()
+    print(handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "add_numbers",
+                "arguments": {
+                    "a": 10,
+                    "b": 20
+                }
+            }
+        }
+    ))
 
-    print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
 
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("Shutting down server")
-        server.server_close()
+
+    # server = HTTPServer(
+    #     (HOST, PORT),
+    #     MCPRequestHandler
+    # )
+
+    # print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
+
+    # try:
+    #     server.serve_forever()
+    # except KeyboardInterrupt:
+    #     print("Shutting down server")
+    #     server.server_close()
