@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY server.py tools.py ./
+COPY . .
 
 EXPOSE 8000
 

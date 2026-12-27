@@ -29,14 +29,14 @@ ENDPOINT = CONFIG["endpoint"]
 # JSON-RPC response helpers
 # --------------------------------------------------
 
-def jsonrpc_result(request_id, result):
+def jsonrpc_result(request_id: int, result: dict):
     return {
         "jsonrpc": "2.0",
         "id": request_id,
         "result": result
     }
 
-def jsonrpc_error(request_id, code, message):
+def jsonrpc_error(request_id: int, code, message: str):
     # https://modelcontextprotocol.io/specification/2025-11-25/server/tools?trk=public_post_comment-text&utm_source=chatgpt.com#error-handling
     return {
         "jsonrpc": "2.0",
@@ -171,7 +171,11 @@ def handle_request(request):
     # ----------------------------------------------
 
     if method == "tools/list":
-        return jsonrpc_result(request_id, TOOLS)
+        return jsonrpc_result(
+            request_id, 
+            [{k: (v.__name__ if k == "handler" else v) for k, v in tool.items()}
+            for tool in TOOLS]
+        )
 
     # ----------------------------------------------
     # Tool execution
@@ -272,6 +276,7 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
             return
 
         response = handle_request(request)
+        self.log_message(f"Response: {response}")
 
         # Notifications do not receive JSON-RPC responses
         if response is None:
@@ -298,42 +303,57 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     # local tester
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": "2025-11-25",
-                "capabilities": {},
-                "clientInfo": {
-                    "name": "testing-mcp-client",
-                    "version": "1.0.0"
-                }
-            }
-        }
-    ))
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "method": "notifications/initialized"
-        }
-    ))
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "method": "notifications/initialized"
-        }
-    ))
-    # server = HTTPServer(
-    #     (HOST, PORT),
-    #     MCPRequestHandler
-    # )
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 1,
+    #         "method": "initialize",
+    #         "params": {
+    #             "protocolVersion": "2025-11-25",
+    #             "capabilities": {},
+    #             "clientInfo": {
+    #                 "name": "testing-mcp-client",
+    #                 "version": "1.0.0"
+    #             }
+    #         }
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "method": "notifications/initialized"
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 2,
+    #         "method": "tools/list"
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 3,
+    #         "method": "tools/call",
+    #         "params": {
+    #             "name": "add_numbers",
+    #             "arguments": {
+    #                 "a": 10,
+    #                 "b": 20
+    #             }
+    #         }
+    #     }
+    # ))
+    server = HTTPServer(
+        (HOST, PORT),
+        MCPRequestHandler
+    )
 
-    # print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
+    print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
 
-    # try:
-    #     server.serve_forever()
-    # except KeyboardInterrupt:
-    #     print("Shutting down server")
-    #     server.server_close()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Shutting down server")
+        server.server_close()
