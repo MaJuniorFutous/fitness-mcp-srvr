@@ -173,8 +173,8 @@ def handle_request(request):
     if method == "tools/list":
         return jsonrpc_result(
             request_id,
-            [{k: (v.__name__ if k == "handler" else v) for k, v in tool.items()}
-            for tool in TOOLS]
+            {'tools': [{k: (v.__name__ if k == "handler" else v) for k, v in tool.items()}
+            for tool in TOOLS]}
         )
 
     # ----------------------------------------------
@@ -306,61 +306,60 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     # local tester
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": "2025-11-25",
-                "capabilities": {},
-                "clientInfo": {
-                    "name": "testing-mcp-client",
-                    "version": "1.0.0"
-                }
-            }
-        }
-    ))
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "method": "notifications/initialized"
-        }
-    ))
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "id": 2,
-            "method": "tools/list"
-        }
-    ))
-    input()
-    print(handle_request(
-        {
-            "jsonrpc": "2.0",
-            "id": 3,
-            "method": "tools/call",
-            "params": {
-                "name": "add_numbers",
-                "arguments": {
-                    "a": 10,
-                    "b": 20
-                }
-            }
-        }
-    ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 1,
+    #         "method": "initialize",
+    #         "params": {
+    #             "protocolVersion": "2025-11-25",
+    #             "capabilities": {},
+    #             "clientInfo": {
+    #                 "name": "testing-mcp-client",
+    #                 "version": "1.0.0"
+    #             }
+    #         }
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "method": "notifications/initialized"
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 2,
+    #         "method": "tools/list"
+    #     }
+    # ))
+    # print(handle_request(
+    #     {
+    #         "jsonrpc": "2.0",
+    #         "id": 3,
+    #         "method": "tools/call",
+    #         "params": {
+    #             "name": "add_numbers",
+    #             "arguments": {
+    #                 "a": 10,
+    #                 "b": 20
+    #             }
+    #         }
+    #     }
+    # ))
 
 
 
-    # server = HTTPServer(
-    #     (HOST, PORT),
-    #     MCPRequestHandler
-    # )
+    server = HTTPServer(
+        (HOST, PORT),
+        MCPRequestHandler
+    )
 
-    # print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
+    print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
 
-    # try:
-    #     server.serve_forever()
-    # except KeyboardInterrupt:
-    #     print("Shutting down server")
-    #     server.server_close()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Shutting down server")
+        server.server_close()
