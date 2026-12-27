@@ -1,3 +1,5 @@
+from utils import send
+
 def add_numbers(a: int | float, b: int | float) -> float | int:
     if (
         isinstance(a, bool) or
@@ -10,6 +12,9 @@ def add_numbers(a: int | float, b: int | float) -> float | int:
 def get_system_name():
     import platform
     return platform.node()
+
+def post_bodyweight(bodyweight: float):
+    ...
 
 
 TOOLS = [
@@ -42,5 +47,20 @@ TOOLS = [
             "additionalProperties": False
         },
         "handler": get_system_name
+    },
+    {
+        "name": "post_bodyweight",
+        "description": "Post a bodyweight to our fitness Flask API.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bodyweight": {
+                    "type": "number",
+                    "description": "A number, int or float, representing a bodyweight."
+                },
+            },
+            "additionalProperties": False
+        },
+        "handler": post_bodyweight
     }
 ]

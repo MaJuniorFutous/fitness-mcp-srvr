@@ -20,7 +20,7 @@ def send(method, params=None, request_id=None):
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
-            "MCP-Protocol-Version": "2025-06-18"
+            "MCP-Protocol-Version": "2026-07-28"
         },
         method="POST"
     )
@@ -35,7 +35,7 @@ def send(method, params=None, request_id=None):
 print(send(
     "initialize",
     {
-        "protocolVersion": "2025-06-18",
+        "protocolVersion": "2026-07-28",
         "capabilities": {},
         "clientInfo": {
             "name": "test-client",

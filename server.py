@@ -37,7 +37,7 @@ def jsonrpc_result(request_id: int, result: dict):
     }
 
 def jsonrpc_error(request_id: int, code, message: str):
-    # https://modelcontextprotocol.io/specification/2025-11-25/server/tools?trk=public_post_comment-text&utm_source=chatgpt.com#error-handling
+    # https://modelcontextprotocol.io/specification/2026-07-28/server/tools?trk=public_post_comment-text&utm_source=chatgpt.com#error-handling
     return {
         "jsonrpc": "2.0",
         "id": request_id,
@@ -110,7 +110,7 @@ def handle_request(request):
             }
         '''
         return jsonrpc_result(request_id, {
-            "protocolVersion": "2025-06-18",
+            "protocolVersion": "2026-07-28",
             "capabilities": {
                 "experimental": {"my-feature": {}},
                 # "logging": {},
@@ -233,6 +233,9 @@ def handle_request(request):
                     "content": [{"type": "text", "text": str(result)}],
                     "isError": False
                 })
+        elif requested_tool_name == 'post_bodyweight':
+            ...
+            
         #TODO: Add more tools, if no tool IDd, return unknown requested tool
         else:
             #? Tool error so use jsonrpc_result
@@ -244,10 +247,10 @@ def handle_request(request):
 
     if method == "ping":
         return jsonrpc_result(request_id, {})
+    
     # ----------------------------------------------
     # Unknown method
     # ----------------------------------------------
-
 
     return jsonrpc_error(
         request_id,
@@ -312,7 +315,7 @@ if __name__ == "__main__":
     #         "id": 1,
     #         "method": "initialize",
     #         "params": {
-    #             "protocolVersion": "2025-11-25",
+    #             "protocolVersion": "2026-07-28",
     #             "capabilities": {},
     #             "clientInfo": {
     #                 "name": "testing-mcp-client",
