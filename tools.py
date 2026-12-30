@@ -13,8 +13,11 @@ def get_system_name():
     import platform
     return platform.node()
 
-def post_bodyweight(bodyweight: float):
-    ...
+def post_bodyweight(bodyweight: float | int):
+    return send(
+        "http://172.17.0.2:5000/api/body_weight",
+        {"body_weight": bodyweight}
+    )
 
 
 TOOLS = [

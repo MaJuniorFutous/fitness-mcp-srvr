@@ -1,6 +1,6 @@
 Docker run:
 
-docker build -t raw-mcp-server .
+docker build --no-cache --pull -t fitness-mcp-server .
 docker run -d \
   --name fitness-mcp-server \
   --hostname home-mjrsrvr-mcp-fitness \

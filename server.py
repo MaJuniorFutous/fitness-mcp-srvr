@@ -3,7 +3,7 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse
 
-from tools import TOOLS, get_system_name, add_numbers
+from tools import TOOLS
 
 
 # --------------------------------------------------
@@ -212,11 +212,8 @@ def handle_request(request):
             ]
         '''
 
-        if requested_tool_name == "add_numbers":
+        if requested_tool_name in ["add_numbers", 'post_bodyweight']:
             try:
-                a = arguments["a"]
-                b = arguments["b"]
-
                 result = tool_obj["handler"](**arguments)
             except KeyError as e:
                 return jsonrpc_result(request_id, {
@@ -233,9 +230,6 @@ def handle_request(request):
                     "content": [{"type": "text", "text": str(result)}],
                     "isError": False
                 })
-        elif requested_tool_name == 'post_bodyweight':
-            ...
-            
         #TODO: Add more tools, if no tool IDd, return unknown requested tool
         else:
             #? Tool error so use jsonrpc_result
@@ -343,24 +337,18 @@ if __name__ == "__main__":
     #         "id": 3,
     #         "method": "tools/call",
     #         "params": {
-    #             "name": "add_numbers",
-    #             "arguments": {
-    #                 "a": 10,
-    #                 "b": 20
-    #             }
+    #             "name": "post_bodyweight",
+    #             "arguments": {"bodyweight": 188}
     #         }
     #     }
     # ))
-
 
 
     server = HTTPServer(
         (HOST, PORT),
         MCPRequestHandler
     )
-
     print(f"MCP server listening on http://{HOST}:{PORT}{ENDPOINT}")
-
     try:
         server.serve_forever()
     except KeyboardInterrupt:

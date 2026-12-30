@@ -4,7 +4,7 @@ from urllib.request import Request, urlopen
 URL = "http://127.0.0.1:8000/mcp"
 
 
-def send(method, params=None, request_id=None):
+def test_mcp_srvr(method, params=None, request_id=None):
     payload = {
         "jsonrpc": "2.0",
         "method": method,
@@ -32,7 +32,7 @@ def send(method, params=None, request_id=None):
 
 
 # 1. Initialize
-print(send(
+print(test_mcp_srvr(
     "initialize",
     {
         "protocolVersion": "2026-07-28",
@@ -46,13 +46,13 @@ print(send(
 ))
 
 # 2. Complete initialization
-send("notifications/initialized")
+test_mcp_srvr("notifications/initialized")
 
 # 3. Discover tools
-print(send("tools/list", request_id=2))
+print(test_mcp_srvr("tools/list", request_id=2))
 
 # 4. Execute a tool
-print(send(
+print(test_mcp_srvr(
     "tools/call",
     {
         "name": "add",
